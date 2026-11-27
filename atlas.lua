@@ -63574,7 +63574,23 @@ do
 					end
 
 					-- only buy when every slot already has a bee, you can pay the whole cost, and we're not cooling down after a failed try
+					local gameAllows, gameReason = true, nil
 					if not hasEmptyCell and #costList > 0 and os.clock() >= (progression.slotRetry or 0) and gameApi:CanBuy(playerData, slotCost) then
+						-- ask the game itself, like gear purchases do; it explains why when the answer is no
+						local checked = table.pack(pcall(secureCall, gameApi.ItemPackages.CanPurchase, slotPackage, playerData))
+						if checked[1] and checked[2] == false then
+							gameAllows = false
+							local reasons = {}
+							for i = 3, checked.n do
+								table.insert(reasons, tostring(checked[i]))
+							end
+							gameReason = #reasons > 0 and table.concat(reasons, ", ") or "no reason given"
+							logger.warn("Hive slot: the game says it can't be bought yet (" .. gameReason .. "). Checking again in 10 minutes")
+							progression.slotRetry = os.clock() + 600
+						end
+					end
+
+					if gameAllows and not hasEmptyCell and #costList > 0 and os.clock() >= (progression.slotRetry or 0) and gameApi:CanBuy(playerData, slotCost) then
 						local slotsBefore = playerData.Totals.Purchases.HiveSlots or 0
 						logger.log("Purchasing hive slot")
 						goTo(locations.Mountaintop, "Mountaintop")
@@ -63597,7 +63613,8 @@ do
 						for i = 1, reply.n do
 							table.insert(replyText, tostring(reply[i]))
 						end
-						logger.warn("Hive slot purchase failed (game replied: " .. (reply.n > 0 and table.concat(replyText, ", ") or "nothing") .. "). Retrying in 10 minutes")
+						local shop = locations.Mountaintop
+						logger.warn("Hive slot purchase failed (game replied: " .. (reply.n > 0 and table.concat(replyText, ", ") or "nothing") .. "; honey " .. formatNumber(localPlayer.CoreStats.Honey.Value) .. " / cost " .. formatNumber(honeyCost) .. "; " .. math.floor(distanceTo(shop)) .. " studs from shop; slots bought " .. slotsBefore .. "). Retrying in 10 minutes")
 						progression.slotRetry = os.clock() + 600
 					end
 				elseif state.bees >= 25 and controls["Hive Slot"] then
