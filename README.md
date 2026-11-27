@@ -5,10 +5,10 @@ An improved Atlas for Bee Swarm Simulator.
 ## Load it
 
 ```lua
-loadstring(game:HttpGet("https://gist.githubusercontent.com/saucierauto1/7e71d5a77e1a992184e232cda1bb5bd1/raw/"))()
+loadstring(game:HttpGet("https://gist.githubusercontent.com/saucierauto1/c4b96bf48d16eafd92071f936b0f2adf/raw/"))()
 ```
 
-Update that gist with `atlas.lua` from this repo whenever it changes.
+The gist file is too big to edit on github.com, so each new version goes into a new secret gist (or load from this repo if it is public).
 
 ## What's new compared with Atlas
 
