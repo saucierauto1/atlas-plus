@@ -53928,9 +53928,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 			end
 
-			local v147, v148, v149
-
-			for _, missingIngredient in v147, v148, v149 do
+			for _, missingIngredient in ipairs(missingIngredients) do
 				if cfg.toys.progblender then
 					logger.log(logPrefix, "Crafting x" .. count, recipe)
 					logger.log(logPrefix, "Missing x" .. missingIngredient.Amount, missingIngredient.Type)
@@ -63592,29 +63590,48 @@ do
 
 					if gameAllows and not hasEmptyCell and #costList > 0 and os.clock() >= (progression.slotRetry or 0) and gameApi:CanBuy(playerData, slotCost) then
 						local slotsBefore = playerData.Totals.Purchases.HiveSlots or 0
-						logger.log("Purchasing hive slot")
+						logger.log("Purchasing hive slot", slotsBefore + 26)
 						goTo(locations.Mountaintop, "Mountaintop")
-						task.wait(0.25)
-
-						local reply = table.pack(gameApi:Event("ItemPackageEvent", "Purchase", slotPackage))
 						task.wait(0.5)
-						gameApi:CacheUpdate()
-						local fresh = gameApi:Cache()
-						local slotsAfter = fresh and fresh.Totals and fresh.Totals.Purchases and fresh.Totals.Purchases.HiveSlots or slotsBefore
 
-						if slotsAfter > slotsBefore then
-							logger.log("Bought hive slot", slotsAfter + 25)
-							progression.time = nil
-							progression:Handle()
-							return
+						local function slotCount()
+							gameApi:CacheUpdate()
+							local fresh = gameApi:Cache()
+							return fresh and fresh.Totals and fresh.Totals.Purchases and fresh.Totals.Purchases.HiveSlots or 0
 						end
 
-						local replyText = {}
-						for i = 1, reply.n do
-							table.insert(replyText, tostring(reply[i]))
+						-- the game may want the item Type like every other purchase; try both shapes
+						local attempts = {
+							slotPackage,
+							{ Category = "HiveSlot", Type = "HiveSlot", Amount = 1 },
+						}
+						local replies = {}
+						for _, package in ipairs(attempts) do
+							local reply = table.pack(gameApi:Event("ItemPackageEvent", "Purchase", package))
+							task.wait(0.75)
+							local parts = {}
+							for i = 1, reply.n do
+								table.insert(parts, tostring(reply[i]))
+							end
+							table.insert(replies, reply.n > 0 and table.concat(parts, ", ") or "nothing")
+							if slotCount() > slotsBefore then
+								logger.log("Bought hive slot", slotsBefore + 26)
+								progression.time = nil
+								progression:Handle()
+								return
+							end
 						end
-						local shop = locations.Mountaintop
-						logger.warn("Hive slot purchase failed (game replied: " .. (reply.n > 0 and table.concat(replyText, ", ") or "nothing") .. "; honey " .. formatNumber(localPlayer.CoreStats.Honey.Value) .. " / cost " .. formatNumber(honeyCost) .. "; " .. math.floor(distanceTo(shop)) .. " studs from shop; slots bought " .. slotsBefore .. "). Retrying in 10 minutes")
+
+						local checkParts = {}
+						local checked = table.pack(pcall(secureCall, gameApi.ItemPackages.CanPurchase, slotPackage, playerData))
+						for i = 1, checked.n do
+							table.insert(checkParts, tostring(checked[i]))
+						end
+						logger.warn("Hive slot failed, game said: " .. table.concat(replies, " / "))
+						logger.warn("Honey " .. formatNumber(localPlayer.CoreStats.Honey.Value) .. ", cost " .. formatNumber(honeyCost) .. (#otherCosts > 0 and " + " .. table.concat(otherCosts, ", ") or ""))
+						logger.warn(math.floor(distanceTo(locations.Mountaintop)) .. " studs from shop, " .. slotsBefore .. " slots bought, bees " .. tostring(state.bees))
+						logger.warn("Game check: " .. table.concat(checkParts, ", "))
+						logger.warn("Retrying hive slot in 10 minutes")
 						progression.slotRetry = os.clock() + 600
 					end
 				elseif state.bees >= 25 and controls["Hive Slot"] then
@@ -64482,11 +64499,11 @@ do
 				end
 
 				if not (not cfg.planters.enabled or cfg.planters.method ~= "Nectar" or not cfg.planters.nectar.farmfield) then
-					local v136, v137, v138
-
-					for _, v139 in v136, v137, v138 do
-						setField(v139.field)
-						break
+					for _, v139 in ipairs(tracked.planters or {}) do
+						if v139.field then
+							setField(v139.field)
+							break
+						end
 					end
 				end
 

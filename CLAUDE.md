@@ -40,11 +40,12 @@ Always run `./tools/check.sh` after editing, and `python3 tools/test_gifted.py` 
 - Tween speed up to 40.
 - Puffshroom chase: chase mode (farm anywhere) and zone mode (all alts move into the 15 Bee Zone + Strawberry Field once a puff at or above the set level spawns there, split fields through shared claim files in `atlas/puffchase/`, juggle zone sprouts). Accounts never switch puffs mid-farm for a higher rarity and finish puffs in their own field first.
 - "Ignore Everything And Farm Puff" for Epic/Legendary/Mythic (every account drops everything for it).
+- Deobfuscation left loops like `for _, x in v147, v148, v149 do` (iterating nil); fixed in the Blender ingredient check and the Nectar planter "Farm In Field". Grep for that shape if a `[Warn] attempt to call a nil value` shows up.
 - Auto Progression fixes: `HatchEgg` was broken by deobfuscation (never hatched); hive-slot buying looped forever (now checks full cost, only buys when the hive is full, verifies, backs off 10 min on failure and logs the game's reply); the route's Present step crashed when the account had no Present item.
 - Gifted Hive (inside Auto Progression): a hive recipe such as `Music 3, Baby 4, Frosty rest, Bubble rest`, a later recipe from N bees, always keeps the first gifted of each type, mythics and event bees; Royal Jelly the worst unkept bee, re-roll filler while a numbered bee is still missing; Silver/Gold/Diamond/Mythic eggs fill empty slots or replace weaker unkept bees; Star Treats only on ticked event bees (Tabby first).
 
 ## Open items
 
-- Confirm in-game that hive slot purchases now succeed (if not, the console warning includes the game's reply).
+- Hive slot purchase: the game replied `false` to `{ Category = "HiveSlot", Amount = 1 }` even with enough honey and a full hive. It now also tries `Type = "HiveSlot"` and logs honey/cost/distance/the game's CanPurchase result on separate lines; use those lines to find the real requirement.
 - Confirm eggs can replace an occupied cell (if not, the console shows "failed to use … on cell").
 - The owner wants to "go deeper" with later recipes and progression once the early hive works.
